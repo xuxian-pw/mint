@@ -4,6 +4,8 @@
 
 ## [Unreleased] - ReleaseDate
 
+## [0.3.0] - 2026-12-24
+
 ### General
 
 - Fix unintentionally linking to libssl on Linux. This used to prevent some users on various Linux
@@ -30,6 +32,7 @@
   not usable with mint due to the lack of Asset Registry handling.
 - Implement self-update
 - Fix mod url resolution
+- Fix adding mods failing with a 403 error for some mod.io accounts
 - Fix mods sometimes integrating in incorrect order
 - Add patch to fix gas clouds not exploding sometimes
 - Some mod save file fixes for Windows store version

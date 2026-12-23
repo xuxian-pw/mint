@@ -19,7 +19,7 @@ when prompted.
 Most mods work just as if they were loaded via the official integration, but there are still some
 behavioural differences. If a mod is crashing or otherwise behaving differently than when using the
 official integration, *please* create an
-[issue](https://github.com/trumank/mint/issues/new) so it can be addressed.
+[issue](https://github.com/xuxian-pw/mint/issues/new) so it can be addressed.
 
 For more details, please consult our [user guide](https://github.com/trumank/mint/wiki).
 
@@ -28,7 +28,7 @@ For more details, please consult our [user guide](https://github.com/trumank/min
 This section assumes that you are on Windows and is using the steam version of DRG, working with
 either local `.pak`s or mod.io mods.
 
-First, download the [latest release](https://github.com/trumank/mint/releases/latest)
+First, download the [latest release](https://github.com/xuxian-pw/mint/releases/latest)
 compatible with your architecture. For windows, this will be the
 `mint-x86_64-pc-windows-msvc.zip`. Extract this to anywhere you'd like to keep the
 executable.
