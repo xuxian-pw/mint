@@ -1,6 +1,5 @@
 use std::collections::BTreeSet;
 use std::ops::DerefMut;
-use std::time::SystemTime;
 use std::{collections::HashMap, sync::Arc};
 
 use snafu::prelude::*;
@@ -342,7 +341,7 @@ impl CheckUpdates {
                     ) && release_version > version
                     {
                         app.available_update = Some(release);
-                        app.show_update_time = Some(SystemTime::now());
+                        app.show_update_window = true;
                     }
                 }
                 Err(e) => tracing::warn!("failed to fetch update {e}"),

@@ -13,6 +13,7 @@
 
 - Display Chinese text using a system font
 - Add proxy setting (HTTP, HTTPS and SOCKS5)
+- Allow closing the update window right away and dim the whole window behind it
 - Add light/dark mode toggle to settings menu
 - Replace escape menu modding tab with new modding menu
 - Show mint mods in public server list

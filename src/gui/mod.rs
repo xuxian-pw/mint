@@ -10,7 +10,7 @@ mod toggle_switch;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{Deref, RangeInclusive};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::Instant;
 use std::{
     collections::{HashMap, HashSet},
     ops::DerefMut,
@@ -149,7 +149,7 @@ pub struct App {
     modio_texture_handle: Option<egui::TextureHandle>,
     last_action: Option<LastAction>,
     available_update: Option<GitHubRelease>,
-    show_update_time: Option<SystemTime>,
+    show_update_window: bool,
     open_profiles: HashSet<String>,
     lint_rid: Option<MessageHandle<()>>,
     lint_report_window: Option<WindowLintReport>,
@@ -247,7 +247,7 @@ impl App {
             modio_texture_handle: None,
             last_action,
             available_update: None,
-            show_update_time: None,
+            show_update_window: false,
             open_profiles: Default::default(),
             lint_rid: None,
             lint_report_window: None,
@@ -826,11 +826,9 @@ impl App {
     }
 
     fn show_update_window(&mut self, ctx: &egui::Context) {
-        if let (Some(update), Some(update_time)) =
-            (self.available_update.as_ref(), self.show_update_time)
+        if self.show_update_window
+            && let Some(update) = &self.available_update
         {
-            let now = SystemTime::now();
-            let wait_time = Duration::from_secs(10);
             egui::Area::new("available-update-overlay".into())
                 .movable(false)
                 .fixed_pos(Pos2::ZERO)
@@ -839,7 +837,7 @@ impl App {
                     egui::Frame::NONE
                         .fill(Color32::from_rgba_unmultiplied(0, 0, 0, 127))
                         .show(ui, |ui| {
-                            ui.allocate_space(ui.available_size());
+                            ui.allocate_space(ctx.screen_rect().size());
                         })
                 });
             if let Some(MessageHandle { state, .. }) = &self.self_update_rid {
@@ -897,13 +895,8 @@ impl App {
                                 ));
                             }
 
-                            let elapsed = now.duration_since(update_time).unwrap_or_default();
-                            if elapsed > wait_time {
-                                if ui.button("Close").clicked() {
-                                    self.show_update_time = None;
-                                }
-                            } else {
-                                ui.spinner();
+                            if ui.button("Close").clicked() {
+                                self.show_update_window = false;
                             }
                         });
                     });
