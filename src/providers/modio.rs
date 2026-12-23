@@ -416,17 +416,21 @@ impl DrgModio for modio::Modio {
         use modio::filter::{Eq, In};
         use modio::mods::filters::{NameId, Visible};
 
-        let filter = NameId::eq(name_id).and(Visible::_in(vec![0, 1]));
-        Ok(self
-            .game(MODIO_DRG_ID)
-            .mods()
-            .search(filter)
-            .collect()
-            .await
-            .context(GenericModioSnafu)?
-            .into_iter()
-            .map(|m| m.into())
-            .collect())
+        let search = |filter| self.game(MODIO_DRG_ID).mods().search(filter).collect();
+
+        // Hidden mods are only found with the visibility filter, but mod.io may reject it with a
+        // 403 for users who are not game admins.
+        let with_hidden = NameId::eq(name_id).and(Visible::_in(vec![0, 1]));
+        let mods = match search(with_hidden).await {
+            Ok(mods) => mods,
+            Err(e) => {
+                warn!("mod search including hidden mods failed, retrying without them: {e}");
+                search(NameId::eq(name_id))
+                    .await
+                    .context(GenericModioSnafu)?
+            }
+        };
+        Ok(mods.into_iter().map(|m| m.into()).collect())
     }
 
     async fn fetch_mods_by_ids(
