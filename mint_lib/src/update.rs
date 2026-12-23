@@ -1,8 +1,9 @@
 use crate::error::GenericError;
 use crate::error::ResultExt;
 
-pub const GITHUB_RELEASE_URL: &str = "https://api.github.com/repos/trumank/mint/releases/latest";
-pub const GITHUB_REQ_USER_AGENT: &str = "trumank/mint";
+pub const GITHUB_RELEASE_URL: &str = "https://api.github.com/repos/xuxian-pw/mint/releases/latest";
+pub const GITHUB_DOWNLOAD_URL: &str = "https://github.com/xuxian-pw/mint/releases/latest/download";
+pub const GITHUB_REQ_USER_AGENT: &str = "mint";
 
 #[derive(Debug, serde::Deserialize)]
 pub struct GitHubRelease {
@@ -12,7 +13,7 @@ pub struct GitHubRelease {
 }
 
 pub async fn get_latest_release() -> Result<GitHubRelease, GenericError> {
-    reqwest::Client::builder()
+    crate::net::client_builder()
         .user_agent(GITHUB_REQ_USER_AGENT)
         .build()
         .generic("failed to construct reqwest client".to_string())?

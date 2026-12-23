@@ -59,7 +59,7 @@ impl HttpProvider {
 
     pub fn new() -> Self {
         Self {
-            client: reqwest::Client::new(),
+            client: mint_lib::net::client(),
         }
     }
 }

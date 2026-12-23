@@ -1,5 +1,6 @@
 pub mod error;
 pub mod mod_info;
+pub mod net;
 pub mod update;
 
 use std::{

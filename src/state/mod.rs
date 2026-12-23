@@ -339,6 +339,8 @@ pub struct Config {
     pub drg_pak_path: Option<PathBuf>,
     pub gui_theme: Option<GuiTheme>,
     pub sorting_config: Option<SortingConfig>,
+    /// Proxy address, the system proxy settings are used if unset
+    pub proxy: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -413,6 +415,7 @@ impl Default for Config!["0.0.0"] {
                 .map(DRGInstallation::main_pak),
             gui_theme: None,
             sorting_config: None,
+            proxy: None,
         }
     }
 }
@@ -452,6 +455,8 @@ pub struct State {
     pub config: ConfigWrapper<VersionAnnotatedConfig>,
     pub mod_data: ConfigWrapper<VersionAnnotatedModData>,
     pub store: Arc<ModStore>,
+    /// Set if the configured proxy could not be used
+    pub proxy_error: Option<String>,
 }
 
 impl State {
@@ -468,6 +473,9 @@ impl State {
         let mod_data = ConfigWrapper::<VersionAnnotatedModData>::new(mod_data_path, mod_data);
         mod_data.save().unwrap();
 
+        // must happen before any HTTP client is created
+        let proxy_error = mint_lib::net::init_proxy(config.proxy.as_deref()).err();
+
         let store = ModStore::new(&dirs.cache_dir, &config.provider_parameters)?.into();
 
         Ok(Self {
@@ -475,6 +483,7 @@ impl State {
             config,
             mod_data,
             store,
+            proxy_error,
         })
     }
 }

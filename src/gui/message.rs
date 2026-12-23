@@ -624,7 +624,7 @@ async fn self_update_async(
         }
     });
 
-    let client = reqwest::Client::new();
+    let client = mint_lib::net::client();
 
     let asset_name = if cfg!(target_os = "windows") {
         "mint-x86_64-pc-windows-msvc.zip"
@@ -638,7 +638,8 @@ async fn self_update_async(
 
     let response = client
         .get(format!(
-            "https://github.com/trumank/mint/releases/latest/download/{asset_name}"
+            "{}/{asset_name}",
+            mint_lib::update::GITHUB_DOWNLOAD_URL
         ))
         .send()
         .await

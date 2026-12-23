@@ -1,4 +1,5 @@
 mod find_string;
+mod fonts;
 mod message;
 mod named_combobox;
 mod request_counter;
@@ -213,12 +214,18 @@ enum LastActionStatus {
 
 impl App {
     fn new(
-        _cc: &eframe::CreationContext,
+        cc: &eframe::CreationContext,
         dirs: Dirs,
         args: Option<Vec<String>>,
     ) -> Result<Self, MintError> {
         let (tx, rx) = mpsc::channel(10);
         let state = State::init(dirs)?;
+        fonts::install_cjk_fallback(&cc.egui_ctx);
+
+        let last_action = state
+            .proxy_error
+            .as_ref()
+            .map(|e| LastAction::failure(format!("proxy ignored, using system settings: {e}")));
 
         Ok(Self {
             args,
@@ -238,7 +245,7 @@ impl App {
             focus_search: false,
             settings_window: None,
             modio_texture_handle: None,
-            last_action: None,
+            last_action,
             available_update: None,
             show_update_time: None,
             open_profiles: Default::default(),
@@ -1089,6 +1096,24 @@ impl App {
                         });
                         ui.end_row();
 
+                        ui.label("Proxy:");
+                        ui.horizontal(|ui| {
+                            let res = ui
+                                .add(
+                                    egui::TextEdit::singleline(&mut window.proxy)
+                                        .hint_text("system proxy")
+                                        .desired_width(200.0),
+                                )
+                                .on_hover_text("http://, https:// or socks5:// address, e.g. socks5://127.0.0.1:7890\nLeave empty to use the system proxy settings.\nTakes effect after restarting mint.");
+                            if res.changed() {
+                                window.proxy_err = None;
+                            }
+                            if is_committed(&res) {
+                                try_save = true;
+                            }
+                        });
+                        ui.end_row();
+
                         ui.label("Mod providers:");
                         ui.end_row();
 
@@ -1106,23 +1131,43 @@ impl App {
                     });
 
                     ui.with_layout(egui::Layout::right_to_left(Align::TOP), |ui| {
-                        if ui.add_enabled(window.drg_pak_path_err.is_none(), egui::Button::new("save")).clicked() {
+                        if ui.add_enabled(window.drg_pak_path_err.is_none() && window.proxy_err.is_none(), egui::Button::new("save")).clicked() {
                             try_save = true;
                         }
-                        if let Some(error) = &window.drg_pak_path_err {
+                        for error in [&window.drg_pak_path_err, &window.proxy_err].into_iter().flatten() {
                             ui.colored_label(ui.visuals().error_fg_color, error);
                         }
                     });
 
                 });
             if try_save {
-                if let Err(e) = is_drg_pak(&window.drg_pak_path) {
+                // an unset or outdated pak path must not prevent the proxy from being saved
+                let saved = WindowSettings::new(&self.state);
+                let pak_changed = window.drg_pak_path != saved.drg_pak_path;
+                let proxy = window.proxy.trim().to_string();
+                let proxy_changed = proxy != saved.proxy;
+
+                if (pak_changed || !proxy_changed)
+                    && let Err(e) = is_drg_pak(&window.drg_pak_path)
+                {
                     window.drg_pak_path_err = Some(e.to_string());
-                } else {
-                    self.state.config.drg_pak_path = Some(PathBuf::from(
-                        self.settings_window.take().unwrap().drg_pak_path,
-                    ));
+                }
+                if proxy_changed && let Err(e) = mint_lib::net::parse_proxy(&proxy) {
+                    window.proxy_err = Some(e);
+                }
+
+                if window.drg_pak_path_err.is_none() && window.proxy_err.is_none() {
+                    if pak_changed {
+                        self.state.config.drg_pak_path = Some(PathBuf::from(&window.drg_pak_path));
+                    }
+                    if proxy_changed {
+                        self.state.config.proxy = (!proxy.is_empty()).then_some(proxy);
+                        self.last_action = Some(LastAction::success(
+                            "proxy saved, restart mint to apply".to_string(),
+                        ));
+                    }
                     self.state.config.save().unwrap();
+                    self.settings_window = None;
                 }
             } else if !open {
                 self.settings_window = None;
@@ -1664,6 +1709,8 @@ impl WindowProviderParameters {
 struct WindowSettings {
     drg_pak_path: String,
     drg_pak_path_err: Option<String>,
+    proxy: String,
+    proxy_err: Option<String>,
 }
 
 impl WindowSettings {
@@ -1677,6 +1724,8 @@ impl WindowSettings {
         Self {
             drg_pak_path: path,
             drg_pak_path_err: None,
+            proxy: state.config.proxy.clone().unwrap_or_default(),
+            proxy_err: None,
         }
     }
 }
